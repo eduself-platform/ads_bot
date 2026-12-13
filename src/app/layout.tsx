@@ -2,9 +2,17 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AdsBot — Telegram Advertising Marketplace",
+  title: "AdsBot — Telegram reklama marketplace",
   description:
-    "Telegram kanallari va reklama beruvchilarni bog'lovchi reklama marketplace platformasi."
+    "Reklama beruvchilar va Telegram kanal egalarini bir joyga jamlaydigan marketplace. Reklama kampaniyalarini yarating, mos takliflarni oling va joylashtirish jarayonini kuzating.",
+  applicationName: "AdsBot",
+  openGraph: {
+    title: "AdsBot — Telegram reklama marketplace",
+    description:
+      "Telegram reklamasini joylashtirish va kanal auditoriyasini monetizatsiya qilish uchun yagona marketplace.",
+    type: "website",
+    locale: "uz_UZ"
+  }
 };
 
 export default function RootLayout({
