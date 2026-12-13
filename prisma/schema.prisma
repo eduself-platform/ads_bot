@@ -1,0 +1,544 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  DEACTIVATED
+  PENDING
+}
+
+enum ChannelType {
+  CHANNEL
+  GROUP
+  SUPERGROUP
+}
+
+enum ChannelStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BLOCKED
+}
+
+enum AdvertisementStatus {
+  DRAFT
+  PENDING_REVIEW
+  CHANGES_REQUESTED
+  REJECTED
+  APPROVED
+  AWAITING_PAYMENT
+  PAID
+  DISTRIBUTING
+  COMPLETED
+  CANCELLED
+  BLOCKED
+}
+
+enum MediaType {
+  TEXT
+  PHOTO
+  VIDEO
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum PlacementStatus {
+  QUEUED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  REMOVED
+}
+
+enum PaymentStatus {
+  AWAITING_RECEIPT
+  RECEIPT_SUBMITTED
+  UNDER_REVIEW
+  CONFIRMED
+  REJECTED
+  REFUNDED
+}
+
+enum TicketStatus {
+  UNREAD
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum TransactionType {
+  PAYMENT_IN
+  PUBLISHER_EARNING
+  PLATFORM_FEE
+  REFUND
+  ADJUSTMENT
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  status            UserStatus         @default(ACTIVE)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(6)
+  deletedAt         DateTime?          @db.Timestamptz(6)
+  profile           UserProfile?
+  telegramAccounts TelegramAccount[]
+  sessions          Session[]
+  roles             UserRole[]
+  channels          Channel[]
+  advertisements    Advertisement[]
+  publisherOffers   AdvertisementOffer[] @relation("OfferPublisher")
+  payments          Payment[]
+  supportTickets    SupportTicket[]
+  supportMessages   SupportMessage[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]          @relation("AuditActor")
+  transactions      Transaction[]
+}
+
+model UserProfile {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @unique @db.Uuid
+  fullName      String
+  phoneNumber   String?
+  username      String?
+  photoUrl      String?
+  latitude      Decimal? @db.Decimal(10, 7)
+  longitude     Decimal? @db.Decimal(10, 7)
+  locationLabel String?
+  registeredAt  DateTime? @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TelegramAccount {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  telegramUserId BigInt   @unique
+  username       String?
+  firstName      String?
+  lastName       String?
+  linkedAt       DateTime @default(now()) @db.Timestamptz(6)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  name        String
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId     String   @db.Uuid
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now()) @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model ChannelCategory {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  slug      String    @unique
+  isActive  Boolean   @default(true)
+  channels  Channel[]
+  packages  AdvertisementPackageChannelCategory[]
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+model Channel {
+  id                    String             @id @default(uuid()) @db.Uuid
+  ownerUserId           String             @db.Uuid
+  telegramChatId        BigInt             @unique
+  type                  ChannelType
+  title                 String
+  username              String?
+  inviteUrl             String?
+  description           String?
+  categoryId            String?            @db.Uuid
+  subscriberCount       Int?
+  botMembershipStatus   String             @default("UNKNOWN")
+  status                ChannelStatus      @default(PENDING)
+  verifiedAt            DateTime?          @db.Timestamptz(6)
+  createdAt             DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime           @updatedAt @db.Timestamptz(6)
+  owner                 User               @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  category              ChannelCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  statistics            ChannelStatistics[]
+  offers                AdvertisementOffer[]
+  placements            AdvertisementPlacement[]
+
+  @@index([ownerUserId, status])
+  @@index([categoryId, status])
+}
+
+model ChannelStatistics {
+  id              String   @id @default(uuid()) @db.Uuid
+  channelId       String   @db.Uuid
+  subscriberCount Int
+  sampledAt       DateTime @default(now()) @db.Timestamptz(6)
+  source          String?
+  metadata        Json?
+  channel         Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, sampledAt])
+}
+
+model AdvertisementCategory {
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String          @unique
+  slug           String          @unique
+  isActive       Boolean         @default(true)
+  advertisements Advertisement[]
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+}
+
+model AdvertisementPackage {
+  id              String             @id @default(uuid()) @db.Uuid
+  name            String
+  description     String?
+  durationHours   Int?
+  pricingModel    String
+  price           Decimal            @db.Decimal(14, 2)
+  currency        String             @default("UZS")
+  minSubscribers  Int?
+  maxSubscribers  Int?
+  isActive        Boolean            @default(true)
+  advertisements  Advertisement[]
+  channelCategories AdvertisementPackageChannelCategory[]
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+}
+
+model AdvertisementPackageChannelCategory {
+  packageId        String                @db.Uuid
+  channelCategoryId String               @db.Uuid
+  package          AdvertisementPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  channelCategory  ChannelCategory       @relation(fields: [channelCategoryId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, channelCategoryId])
+  @@index([channelCategoryId])
+}
+
+model Advertisement {
+  id          String               @id @default(uuid()) @db.Uuid
+  advertiserId String              @db.Uuid
+  categoryId  String?              @db.Uuid
+  packageId   String?              @db.Uuid
+  title       String
+  caption     String?
+  targetUrl   String?
+  status      AdvertisementStatus  @default(DRAFT)
+  budget      Decimal?             @db.Decimal(14, 2)
+  currency    String               @default("UZS")
+  scheduledAt DateTime?            @db.Timestamptz(6)
+  submittedAt DateTime?            @db.Timestamptz(6)
+  approvedAt  DateTime?            @db.Timestamptz(6)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(6)
+  advertiser  User                 @relation(fields: [advertiserId], references: [id], onDelete: Restrict)
+  category    AdvertisementCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  package     AdvertisementPackage?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  media       AdvertisementMedia[]
+  buttons     AdvertisementButton[]
+  offers      AdvertisementOffer[]
+  placements  AdvertisementPlacement[]
+  payments    Payment[]
+
+  @@index([advertiserId, status])
+  @@index([status, createdAt])
+}
+
+model AdvertisementMedia {
+  id              String      @id @default(uuid()) @db.Uuid
+  advertisementId String      @db.Uuid
+  mediaType       MediaType
+  telegramFileId  String?
+  storageKey      String?
+  mimeType        String?
+  fileSize        BigInt?
+  sortOrder       Int         @default(0)
+  advertisement   Advertisement @relation(fields: [advertisementId], references: [id], onDelete: Cascade)
+
+  @@index([advertisementId, sortOrder])
+}
+
+model AdvertisementButton {
+  id              String   @id @default(uuid()) @db.Uuid
+  advertisementId String   @db.Uuid
+  label           String
+  url             String
+  rowIndex        Int      @default(0)
+  sortOrder       Int      @default(0)
+  advertisement  Advertisement @relation(fields: [advertisementId], references: [id], onDelete: Cascade)
+
+  @@index([advertisementId, rowIndex, sortOrder])
+}
+
+model AdvertisementOffer {
+  id             String       @id @default(uuid()) @db.Uuid
+  advertisementId String      @db.Uuid
+  channelId      String       @db.Uuid
+  publisherId    String       @db.Uuid
+  offeredPrice   Decimal      @db.Decimal(14, 2)
+  currency       String       @default("UZS")
+  durationHours  Int?
+  status         OfferStatus  @default(PENDING)
+  expiresAt      DateTime?    @db.Timestamptz(6)
+  respondedAt    DateTime?    @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  advertisement  Advertisement @relation(fields: [advertisementId], references: [id], onDelete: Restrict)
+  channel        Channel      @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  publisher      User         @relation("OfferPublisher", fields: [publisherId], references: [id], onDelete: Restrict)
+  placements     AdvertisementPlacement[]
+
+  @@unique([advertisementId, channelId])
+  @@index([publisherId, status])
+  @@index([advertisementId, status])
+}
+
+model AdvertisementPlacement {
+  id                String          @id @default(uuid()) @db.Uuid
+  offerId            String          @db.Uuid
+  advertisementId    String          @db.Uuid
+  channelId          String          @db.Uuid
+  telegramMessageId  BigInt?
+  status             PlacementStatus @default(QUEUED)
+  publishedAt        DateTime?       @db.Timestamptz(6)
+  scheduledDeleteAt  DateTime?       @db.Timestamptz(6)
+  errorCode          String?
+  errorMessage       String?
+  createdAt          DateTime        @default(now()) @db.Timestamptz(6)
+  offer              AdvertisementOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  advertisement      Advertisement  @relation(fields: [advertisementId], references: [id], onDelete: Restrict)
+  channel            Channel        @relation(fields: [channelId], references: [id], onDelete: Restrict)
+
+  @@index([channelId, status])
+  @@index([advertisementId, status])
+}
+
+model PaymentMethod {
+  id             String    @id @default(uuid()) @db.Uuid
+  label          String
+  maskedAccount  String?
+  instructions   String?
+  secretReference String?
+  isActive       Boolean   @default(true)
+  payments       Payment[]
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  advertisementId String      @db.Uuid
+  payerUserId   String        @db.Uuid
+  methodId      String?       @db.Uuid
+  amount        Decimal       @db.Decimal(14, 2)
+  currency      String        @default("UZS")
+  status        PaymentStatus @default(AWAITING_RECEIPT)
+  reference     String?       @unique
+  reviewedBy    String?       @db.Uuid
+  reviewedAt    DateTime?     @db.Timestamptz(6)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+  advertisement Advertisement @relation(fields: [advertisementId], references: [id], onDelete: Restrict)
+  payer         User          @relation(fields: [payerUserId], references: [id], onDelete: Restrict)
+  method        PaymentMethod? @relation(fields: [methodId], references: [id], onDelete: SetNull)
+  receipts      PaymentReceipt[]
+  transactions  Transaction[]
+
+  @@index([status, createdAt])
+  @@index([payerUserId, status])
+}
+
+model PaymentReceipt {
+  id          String   @id @default(uuid()) @db.Uuid
+  paymentId   String   @db.Uuid
+  storageKey  String
+  submittedAt DateTime @default(now()) @db.Timestamptz(6)
+  reviewNote  String?
+  reviewedAt  DateTime? @db.Timestamptz(6)
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, submittedAt])
+}
+
+model Transaction {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @db.Uuid
+  paymentId String?         @db.Uuid
+  type      TransactionType
+  amount    Decimal         @db.Decimal(14, 2)
+  currency  String          @default("UZS")
+  status    String          @default("POSTED")
+  reference String?
+  createdAt DateTime        @default(now()) @db.Timestamptz(6)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payment   Payment?        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([paymentId])
+}
+
+model SupportCategory {
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String          @unique
+  isActive  Boolean         @default(true)
+  tickets   SupportTicket[]
+}
+
+model SupportTicket {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  categoryId      String?         @db.Uuid
+  subject         String
+  status          TicketStatus    @default(UNREAD)
+  assignedAdminId String?         @db.Uuid
+  createdAt       DateTime        @default(now()) @db.Timestamptz(6)
+  closedAt        DateTime?       @db.Timestamptz(6)
+  user            User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category        SupportCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  messages        SupportMessage[]
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model SupportMessage {
+  id           String        @id @default(uuid()) @db.Uuid
+  ticketId     String        @db.Uuid
+  senderUserId String        @db.Uuid
+  body         String
+  attachmentKey String?
+  createdAt    DateTime      @default(now()) @db.Timestamptz(6)
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender       User          @relation(fields: [senderUserId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+model Notification {
+  id               String             @id @default(uuid()) @db.Uuid
+  recipientUserId  String             @db.Uuid
+  channel          String
+  templateKey      String
+  payload          Json
+  status           NotificationStatus @default(PENDING)
+  sentAt           DateTime?          @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+  recipient        User               @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, status, createdAt])
+}
+
+model OutboxEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int         @default(0)
+  availableAt   DateTime    @default(now()) @db.Timestamptz(6)
+  processedAt   DateTime?   @db.Timestamptz(6)
+  lastError     String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@index([status, availableAt])
+  @@index([aggregateType, aggregateId])
+}
+
+model BotSettings {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+}
+
+model AdminSettings {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
