@@ -13,7 +13,7 @@ export async function GET() {
       include: { category: true, statistics: { orderBy: { sampledAt: "desc" }, take: 1 }, _count: { select: { offers: true, placements: true } } },
       orderBy: { createdAt: "desc" }
     });
-    return NextResponse.json({ channels });
+    return NextResponse.json(jsonSafe({ channels }));
   } catch (error) { return errorResponse(error); }
 }
 
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     const categoryId = typeof body.categoryId === "string" ? body.categoryId : defaultCategory?.id;
     const channel = await prisma.channel.upsert({
       where: { telegramChatId: BigInt(chat.id) },
-      update: { ownerUserId: user.id, title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING" },
-      create: { ownerUserId: user.id, telegramChatId: BigInt(chat.id), type, title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING" }
+      update: { ownerUserId: user.id, title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING", categoryId },
+      create: { ownerUserId: user.id, telegramChatId: BigInt(chat.id), type, title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING", categoryId }
     });
     await prisma.channelStatistics.create({ data: { channelId: channel.id, subscriberCount: count, source: "telegram_api" } });
     await assignRole(user.id, "publisher");
