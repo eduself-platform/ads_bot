@@ -5,6 +5,7 @@ import { storageClient } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/http";
+import { jsonSafe } from "@/lib/json-safe";
 
 export async function POST(request: Request) {
   try {
@@ -22,6 +23,6 @@ export async function POST(request: Request) {
     const media = await prisma.advertisementMedia.create({
       data: { advertisementId: adId, mediaType, storageKey: key, mimeType: mime, fileSize: BigInt(head.ContentLength || 0), sortOrder: Number(body.sortOrder || 0) }
     });
-    return NextResponse.json({ media }, { status: 201 });
+    return NextResponse.json(jsonSafe({ media }), { status: 201 });
   } catch (error) { return errorResponse(error); }
 }
