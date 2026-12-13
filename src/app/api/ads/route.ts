@@ -26,6 +26,10 @@ export async function POST(request: Request) {
     }
     const body = await request.json();
     const title = requireString(body.title, "title", 150);
+    const defaultCategory = typeof body.categoryId === "string" ? null : await prisma.advertisementCategory.findUnique({ where: { slug: "umumiy" } });
+    const categoryId = typeof body.categoryId === "string" ? body.categoryId : defaultCategory?.id;
+    const budgetValue = Number(body.budget);
+    if (!Number.isFinite(budgetValue) || budgetValue <= 0) throw new Error("Budjet musbat qiymat bo'lishi kerak");
     const buttons = Array.isArray(body.buttons) ? body.buttons.slice(0, 10).map((b: Record<string, unknown>) => ({
       label: String(b.label || "Batafsil").slice(0, 40), url: String(b.url || ""), rowIndex: Number(b.rowIndex || 0)
     })) : [];
@@ -37,9 +41,9 @@ export async function POST(request: Request) {
         advertiserId: user.id, title,
         caption: typeof body.caption === "string" ? body.caption.slice(0, 1024) : null,
         targetUrl: typeof body.targetUrl === "string" ? body.targetUrl : null,
-        categoryId: typeof body.categoryId === "string" ? body.categoryId : undefined,
+        categoryId,
         packageId: typeof body.packageId === "string" ? body.packageId : undefined,
-        budget: body.budget ? String(body.budget) : undefined,
+        budget: String(budgetValue),
         status: "DRAFT", buttons: buttons.length ? { create: buttons } : undefined
       }
     });
