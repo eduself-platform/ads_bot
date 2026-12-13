@@ -61,7 +61,7 @@ async function processEvent(event: { id: string; eventType: string; payload: unk
   }
 }
 
-export async function runMarketplaceWorker() {
+export async function runMarketplaceWorker(round = 0) {
   const events = await prisma.outboxEvent.findMany({ where: { status: "PENDING", availableAt: { lte: new Date() } }, orderBy: { createdAt: "asc" }, take: 20 });
   let processed = 0;
   for (const event of events) {
@@ -97,7 +97,14 @@ export async function runMarketplaceWorker() {
       await prisma.advertisementPlacement.update({ where: { id: placement.id }, data: { status: "FAILED", errorMessage: error instanceof Error ? error.message : "Delete failed" } });
     }
   }
-  return { processed, dueRemoved: due.length };
+  const dueRemoved = due.length;
+  const remaining = round < 4 ? await prisma.outboxEvent.count({ where: { status: "PENDING", availableAt: { lte: new Date() } } }) : 0;
+  if (remaining > 0) {
+    const next = await runMarketplaceWorker(round + 1);
+    processed += next.processed;
+    return { processed, dueRemoved: dueRemoved + next.dueRemoved };
+  }
+  return { processed, dueRemoved };
 }
 
 export async function handleOfferCallback(action: "accept" | "reject", offerId: string, telegramUserId: bigint) {
