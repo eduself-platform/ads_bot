@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const user = await requireUser();
     const { id } = await context.params;
     const body = await request.json();
-    const payment = await prisma.payment.findFirst({ where: { id, payerUserId: user.id, status: "AWAITING_RECEIPT" } });
+    const payment = await prisma.payment.findFirst({ where: { id, payerUserId: user.id, status: { in: ["AWAITING_RECEIPT", "REJECTED"] } } });
     if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
     const mime = String(body.contentType || "");
     const size = Number(body.size || 0);
