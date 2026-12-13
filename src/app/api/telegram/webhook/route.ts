@@ -55,7 +55,10 @@ export async function POST(request: Request) {
     } else if (message.text?.startsWith("/start")) {
       const profile = await prisma.userProfile.findUnique({ where: { userId } });
       if (!profile?.phoneNumber) await sendTelegramMessage(chatId, "AdsBot'ga xush kelibsiz. Ro'yxatdan o'tish uchun telefon raqamingizni yuboring.", { reply_markup: { keyboard: [[{ text: "📱 Telefon raqamni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+      else if (profile.latitude === null || profile.latitude === undefined) await sendTelegramMessage(chatId, "Profilni yakunlash uchun lokatsiyangizni yuboring.", { reply_markup: { keyboard: [[{ text: "📍 Lokatsiyani yuborish", request_location: true }]], resize_keyboard: true, one_time_keyboard: true } });
       else await sendTelegramMessage(chatId, "AdsBot marketplace. Reklama yaratish, kanallarni boshqarish va takliflarni ko'rish uchun kabinetni oching. Kanal ulash: /register_channel @username", { reply_markup: { inline_keyboard: [[{ text: "AdsBot kabineti", web_app: { url: process.env.APP_URL || "https://ads-bot-ruby.vercel.app" } }]] } });
+    } else if (message.text?.startsWith("/myid")) {
+      await sendTelegramMessage(chatId, `Telegram ID: ${message.from.id}`);
     } else if (message.text?.startsWith("/register_channel")) {
       const chatRef = message.text.split(/\s+/)[1];
       if (!chatRef) { await sendTelegramMessage(chatId, "Foydalanish: /register_channel @kanal_username"); return NextResponse.json({ ok: true }); }
