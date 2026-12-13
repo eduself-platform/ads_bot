@@ -29,6 +29,8 @@ export async function POST(request: Request) {
     if (!["administrator", "creator"].includes(member.status)) throw new Error("Bot kanal/guruhda administrator bo'lishi kerak");
     const count = await telegramApi<number>("getChatMemberCount", { chat_id: chat.id }).catch(() => 0);
     const type = chat.type === "channel" ? "CHANNEL" : chat.type === "supergroup" ? "SUPERGROUP" : "GROUP";
+    const defaultCategory = body.categoryId ? null : await prisma.channelCategory.findUnique({ where: { slug: "umumiy" } });
+    const categoryId = typeof body.categoryId === "string" ? body.categoryId : defaultCategory?.id;
     const channel = await prisma.channel.upsert({
       where: { telegramChatId: BigInt(chat.id) },
       update: { ownerUserId: user.id, title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING" },
