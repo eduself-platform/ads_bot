@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities */
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type Row = Record<string, any>;
 async function request(url: string, options?: RequestInit) {
@@ -33,7 +34,7 @@ export function AdminConsole() {
     try{await request(url,{method:"PATCH",body:JSON.stringify(body)});await refresh();setMessage("O'zgarish saqlandi.");}
     catch(e){setMessage(e instanceof Error?e.message:"Xatolik");}
   }
-  async function createCategory(e:React.FormEvent){
+  async function createCategory(e:FormEvent){
     e.preventDefault();try{await request("/api/admin/categories",{method:"POST",body:JSON.stringify({name:categoryName,type:categoryType})});setCategoryName("");setMessage("Kategoriya yaratildi.");}
     catch(e){setMessage(e instanceof Error?e.message:"Xatolik");}
   }
