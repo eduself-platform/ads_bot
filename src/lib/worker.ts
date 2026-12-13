@@ -61,7 +61,7 @@ async function processEvent(event: { id: string; eventType: string; payload: unk
   }
 }
 
-export async function runMarketplaceWorker(round = 0) {
+export async function runMarketplaceWorker(round = 0): Promise<{ processed: number; dueRemoved: number }> {
   const events = await prisma.outboxEvent.findMany({ where: { status: "PENDING", availableAt: { lte: new Date() } }, orderBy: { createdAt: "asc" }, take: 20 });
   let processed = 0;
   for (const event of events) {
@@ -100,7 +100,7 @@ export async function runMarketplaceWorker(round = 0) {
   const dueRemoved = due.length;
   const remaining = round < 4 ? await prisma.outboxEvent.count({ where: { status: "PENDING", availableAt: { lte: new Date() } } }) : 0;
   if (remaining > 0) {
-    const next = await runMarketplaceWorker(round + 1);
+    const next: { processed: number; dueRemoved: number } = await runMarketplaceWorker(round + 1);
     processed += next.processed;
     return { processed, dueRemoved: dueRemoved + next.dueRemoved };
   }
