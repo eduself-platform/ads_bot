@@ -3,6 +3,7 @@ import { requireUser, assignRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { telegramApi } from "@/lib/telegram";
 import { errorResponse } from "@/lib/http";
+import { jsonSafe } from "@/lib/json-safe";
 
 export async function GET() {
   try {
@@ -35,6 +36,6 @@ export async function POST(request: Request) {
     });
     await prisma.channelStatistics.create({ data: { channelId: channel.id, subscriberCount: count, source: "telegram_api" } });
     await assignRole(user.id, "publisher");
-    return NextResponse.json({ channel, message: "Kanal admin tasdig'iga yuborildi" }, { status: 201 });
+    return NextResponse.json(jsonSafe({ channel, message: "Kanal admin tasdig'iga yuborildi" }), { status: 201 });
   } catch (error) { return errorResponse(error); }
 }
