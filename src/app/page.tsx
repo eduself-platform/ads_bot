@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
   <span aria-hidden="true" className={`material-symbols-rounded ${className}`}>
     {name}
@@ -74,7 +76,7 @@ export default function HomePage() {
         </div>
 
         <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
-          <a href="/" className="flex items-center gap-3" aria-label="AdsBot bosh sahifa">
+          <Link href="/" className="flex items-center gap-3" aria-label="AdsBot bosh sahifa">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6d52ed] text-white shadow-lg shadow-[#6d52ed]/20">
               <Icon name="campaign" className="text-[25px]" />
             </span>
@@ -82,7 +84,7 @@ export default function HomePage() {
               <span className="block text-[19px] font-extrabold tracking-[-0.06em]">adsbot</span>
               <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#85819a]">Telegram marketplace</span>
             </span>
-          </a>
+          </Link>
 
           <nav className="hidden items-center gap-8 text-[13px] font-semibold text-[#66627a] lg:flex">
             <a className="transition hover:text-[#6d52ed]" href="#qanday-ishlaydi">Qanday ishlaydi</a>
@@ -333,10 +335,10 @@ export default function HomePage() {
 
       <footer className="bg-[#211b42] px-5 pb-8 text-white/50 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 border-t border-white/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <a href="/" className="flex items-center gap-3 text-white">
+          <Link href="/" className="flex items-center gap-3 text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6d52ed]"><Icon name="campaign" className="text-[21px]" /></span>
             <span className="text-base font-extrabold tracking-[-0.06em]">adsbot</span>
-          </a>
+          </Link>
           <p className="text-xs">© 2026 AdsBot. Telegram reklama marketplace.</p>
           <div className="flex items-center gap-5 text-xs font-semibold">
             <a href="/login" className="transition hover:text-white">Kirish</a>
