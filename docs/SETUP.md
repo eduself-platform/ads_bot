@@ -25,11 +25,11 @@ Use Telegram setWebhook with secret_token and allowed_updates message, callback_
 4. Admin approves, requests changes, or rejects the advertisement. Approval creates a payment request.
 5. Advertiser submits receipt. Admin confirms or rejects it. Confirmed payments enqueue offer creation for approved channels in matching categories.
 6. Publisher accepts or rejects an offer. Acceptance enqueues Telegram publication.
-7. A Vercel Cron invokes the outbox worker every minute. It publishes posts and removes them after the agreed duration, with retry and audit records.
+7. User actions enqueue outbox events and trigger immediate background processing. The Hobby-compatible Vercel Cron runs daily to retry failed work and remove posts whose scheduled removal time has passed. Exact timed removal requires a scheduler that supports a one-minute cadence (for example, a Vercel plan with that Cron frequency or an external scheduler).
 
 ## Important deployment notes
 
-- Configure a Vercel plan that supports the one-minute cron schedule.
+- The current `vercel.json` uses a daily cron to remain compatible with Vercel Hobby. Upgrade to a plan supporting one-minute cron jobs or connect an external scheduler if precise post-removal timing is required.
 - Set the webhook after a fresh bot token is configured in Vercel.
 - Set ADMIN_TELEGRAM_IDS before the first administrator login.
 - Test publishing in a private test channel first; the bot must have posting permissions.
