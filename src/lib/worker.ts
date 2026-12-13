@@ -73,6 +73,12 @@ export async function runMarketplaceWorker() {
       processed++;
     } catch (error) {
       const attempts = (await prisma.outboxEvent.findUnique({ where: { id: event.id }, select: { attempts: true } }))?.attempts ?? 1;
+      if (event.eventType === "PLACEMENT_PUBLISH") {
+        await prisma.advertisementPlacement.updateMany({
+          where: { id: event.aggregateId, status: "PUBLISHING" },
+          data: { status: attempts >= 5 ? "FAILED" : "QUEUED", errorMessage: error instanceof Error ? error.message.slice(0, 1000) : "Publish failed" }
+        });
+      }
       await prisma.outboxEvent.update({
         where: { id: event.id },
         data: { status: attempts >= 5 ? "FAILED" : "PENDING", availableAt: new Date(Date.now() + Math.min(3600000, 30000 * 2 ** attempts)), lastError: error instanceof Error ? error.message.slice(0, 1000) : "Worker error" }
