@@ -30,7 +30,7 @@ export function TelegramLogin() {
     }
   }
   return <main className="flex min-h-screen items-center justify-center px-5 py-12">
-    <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
+    <Script src="https://telegram.org/js/telegram-web-app.js" strategy="afterInteractive" />
     <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white p-8 shadow-sm">
       <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7657f6] text-xl font-bold text-white">A</div>
       <p className="text-sm font-semibold text-[#7657f6]">AdsBot Marketplace</p>
