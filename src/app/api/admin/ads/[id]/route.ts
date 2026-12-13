@@ -15,7 +15,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const amount = ad.package?.price ?? ad.budget;
       if (!amount) throw new Error("Advertisement price is not configured");
       const updated = await prisma.advertisement.update({ where: { id }, data: { status: "AWAITING_PAYMENT", approvedAt: new Date() } });
-      const payment = await prisma.payment.create({ data: { advertisementId: id, payerUserId: ad.advertiserId, amount, currency: ad.currency, status: "AWAITING_RECEIPT" } });
+      const paymentMethod = await prisma.paymentMethod.findFirst({ where: { isActive: true }, orderBy: { createdAt: "asc" } });
+      const payment = await prisma.payment.create({ data: { advertisementId: id, payerUserId: ad.advertiserId, amount, currency: ad.currency, status: "AWAITING_RECEIPT", methodId: paymentMethod?.id } });
       await prisma.auditLog.create({ data: { actorId: admin.id, action: "ADVERTISEMENT_APPROVED", entityType: "Advertisement", entityId: id } });
       await prisma.outboxEvent.create({ data: { aggregateType: "advertisement", aggregateId: id, eventType: "NOTIFICATION_SEND", payload: { userId: ad.advertiserId, text: `Reklamangiz tasdiqlandi. To'lov miqdori: ${amount} ${ad.currency}. Chekni yuklang.` } } });
       return NextResponse.json({ ad: updated, payment });
