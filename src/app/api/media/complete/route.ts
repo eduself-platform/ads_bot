@@ -20,6 +20,8 @@ export async function POST(request: Request) {
     const mime = head.ContentType || "";
     const mediaType = mime.startsWith("image/") ? "PHOTO" : mime.startsWith("video/") ? "VIDEO" : null;
     if (!mediaType) throw new Error("Unsupported uploaded media");
+    const maxSize = mediaType === "VIDEO" ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
+    if (!head.ContentLength || head.ContentLength > maxSize) throw new Error("Uploaded file is empty or exceeds the media size limit");
     const media = await prisma.advertisementMedia.create({
       data: { advertisementId: adId, mediaType, storageKey: key, mimeType: mime, fileSize: BigInt(head.ContentLength || 0), sortOrder: Number(body.sortOrder || 0) }
     });
