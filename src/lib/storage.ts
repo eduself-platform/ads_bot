@@ -1,5 +1,6 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
   S3Client
@@ -29,7 +30,6 @@ function requireStorageClient() {
   if (!storageClient) {
     throw new Error("Neon Object Storage environment variables are missing");
   }
-
   return storageClient;
 }
 
@@ -39,33 +39,25 @@ export async function checkStorageConnection() {
   );
 }
 
-export async function createUploadUrl(
-  objectKey: string,
-  contentType: string
-) {
+export async function createUploadUrl(objectKey: string, contentType: string) {
   const command = new PutObjectCommand({
     Bucket: env.STORAGE_BUCKET,
     Key: objectKey,
     ContentType: contentType
   });
-
   return getSignedUrl(requireStorageClient(), command, { expiresIn: 300 });
 }
 
 export async function createDownloadUrl(objectKey: string) {
-  const command = new PutObjectCommand({
+  const command = new GetObjectCommand({
     Bucket: env.STORAGE_BUCKET,
     Key: objectKey
   });
-
   return getSignedUrl(requireStorageClient(), command, { expiresIn: 300 });
 }
 
 export async function deleteStoredObject(objectKey: string) {
   await requireStorageClient().send(
-    new DeleteObjectCommand({
-      Bucket: env.STORAGE_BUCKET,
-      Key: objectKey
-    })
+    new DeleteObjectCommand({ Bucket: env.STORAGE_BUCKET, Key: objectKey })
   );
 }
