@@ -27,6 +27,8 @@ export async function POST(request: Request) {
       });
     });
     await assignRole(user.id, "advertiser");
+    const adminIds = (process.env.ADMIN_TELEGRAM_IDS || "").split(",").map(x => x.trim());
+    if (adminIds.includes(String(telegramUser.id))) await assignRole(user.id, "admin");
     await createUserSession(user.id);
     const profile = await prisma.userProfile.findUnique({ where: { userId: user.id } });
     return NextResponse.json({ ok: true, user: { id: user.id, profileComplete: Boolean(profile?.phoneNumber && profile.latitude !== null) } });
