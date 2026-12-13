@@ -22,6 +22,9 @@ export function MarketplaceConsole() {
   const [channels, setChannels] = useState<Item[]>([]);
   const [offers, setOffers] = useState<Item[]>([]);
   const [payments, setPayments] = useState<Item[]>([]);
+  const [categories, setCategories] = useState<Item>({ advertisementCategories: [], channelCategories: [], packages: [] });
+  const [adCategoryId, setAdCategoryId] = useState("");
+  const [channelCategoryId, setChannelCategoryId] = useState("");
   const [adminData, setAdminData] = useState<Item | null>(null);
   const [pendingAds, setPendingAds] = useState<Item[]>([]);
   const [pendingChannels, setPendingChannels] = useState<Item[]>([]);
@@ -37,8 +40,8 @@ export function MarketplaceConsole() {
   async function refresh() {
     const session = await api("/api/auth/session");
     setUser(session.user);
-    const [a,c,o,p] = await Promise.all([api("/api/ads"), api("/api/channels"), api("/api/offers"), api("/api/payments")]);
-    setAds(a.ads || []); setChannels(c.channels || []); setOffers(o.offers || []); setPayments(p.payments || []);
+    const [a,c,o,p,cat] = await Promise.all([api("/api/ads"), api("/api/channels"), api("/api/offers"), api("/api/payments"), api("/api/categories")]);
+    setAds(a.ads || []); setChannels(c.channels || []); setOffers(o.offers || []); setPayments(p.payments || []); setCategories(cat);
     if (session.user.roles.includes("admin")) {
       const [overview, pa, pc, pp] = await Promise.all([api("/api/admin/overview"), api("/api/admin/ads"), api("/api/admin/channels"), api("/api/admin/payments")]);
       setAdminData(overview); setPendingAds(pa.ads || []); setPendingChannels(pc.channels || []); setPendingPayments(pp.payments || []);
@@ -49,7 +52,7 @@ export function MarketplaceConsole() {
   async function createAd(event: FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     try {
-      const result = await api("/api/ads", { method: "POST", body: JSON.stringify({ title, caption, budget }) });
+      const result = await api("/api/ads", { method: "POST", body: JSON.stringify({ title, caption, budget, categoryId: adCategoryId || undefined }) });
       if (mediaFile) {
         const uploadInfo = await api("/api/media/upload-url", { method: "POST", body: JSON.stringify({ advertisementId: result.ad.id, contentType: mediaFile.type, size: mediaFile.size }) });
         const uploaded = await fetch(uploadInfo.uploadUrl, { method: "PUT", headers: uploadInfo.headers, body: mediaFile });
@@ -61,9 +64,9 @@ export function MarketplaceConsole() {
     } catch (e) { setNotice(e instanceof Error ? e.message : "Xatolik"); }
     finally { setBusy(false); }
   }
-  async function addChannel(event: React.FormEvent) {
+  async function addChannel(event: FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
-    try { await api("/api/channels", { method: "POST", body: JSON.stringify({ chat: channelRef }) }); setChannelRef(""); await refresh(); setNotice("Kanal moderatsiyaga yuborildi."); }
+    try { await api("/api/channels", { method: "POST", body: JSON.stringify({ chat: channelRef, categoryId: channelCategoryId || undefined }) }); setChannelRef(""); await refresh(); setNotice("Kanal moderatsiyaga yuborildi."); }
     catch (e) { setNotice(e instanceof Error ? e.message : "Xatolik"); }
     finally { setBusy(false); }
   }
@@ -103,6 +106,7 @@ export function MarketplaceConsole() {
         <h2 className="text-xl font-semibold">Reklama yaratish</h2><p className="mt-1 text-sm text-[var(--muted)]">Qoralama yarating, keyin moderatsiyaga yuboring.</p>
         <form onSubmit={createAd} className="mt-5 space-y-3">
           <input className={field} placeholder="Reklama sarlavhasi" value={title} onChange={e=>setTitle(e.target.value)} required />
+          <select className={field} value={adCategoryId} onChange={e=>setAdCategoryId(e.target.value)}><option value="">Umumiy kategoriya</option>{categories.advertisementCategories.map((x: Item)=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
           <textarea className={field} placeholder="Post matni / caption" value={caption} onChange={e=>setCaption(e.target.value)} rows={3}/>
           <input className={field} placeholder="Budjet (UZS)" type="number" min="1" value={budget} onChange={e=>setBudget(e.target.value)} required />
           <label className="block text-sm text-[var(--muted)]">Rasm yoki video (ixtiyoriy)<input className="mt-2 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" onChange={e=>setMediaFile(e.target.files?.[0] || null)} /></label>
@@ -113,6 +117,7 @@ export function MarketplaceConsole() {
         <h2 className="text-xl font-semibold">Telegram kanal ulash</h2><p className="mt-1 text-sm text-[var(--muted)]">Botni kanalga administrator qilib qo'shing.</p>
         <form onSubmit={addChannel} className="mt-5 flex gap-2">
           <input className={field} placeholder="@kanal_username" value={channelRef} onChange={e=>setChannelRef(e.target.value)} required />
+          <select className={field} value={channelCategoryId} onChange={e=>setChannelCategoryId(e.target.value)}><option value="">Umumiy kategoriya</option>{categories.channelCategories.map((x: Item)=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
           <button className={button} disabled={busy}>Ulash</button>
         </form>
       </section>
