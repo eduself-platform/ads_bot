@@ -2,7 +2,9 @@
   "name": "ads-bot-marketplace",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma migrate deploy && prisma generate && next build",
@@ -12,7 +14,8 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:format": "prisma format",
-    "db:migrate:deploy": "prisma migrate deploy"
+    "db:migrate:deploy": "prisma migrate deploy",
+    "build:ci": "prisma generate && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.900.0",
