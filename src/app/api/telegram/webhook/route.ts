@@ -69,10 +69,11 @@ export async function POST(request: Request) {
       const member = await telegramApi<{ status: string }>("getChatMember", { chat_id: chat.id, user_id: me.id });
       if (!["administrator", "creator"].includes(member.status)) throw new Error("Bot kanal administrator emas");
       const count = await telegramApi<number>("getChatMemberCount", { chat_id: chat.id }).catch(() => 0);
+      const defaultCategory = await prisma.channelCategory.findUnique({ where: { slug: "umumiy" } });
       await prisma.channel.upsert({
         where: { telegramChatId: BigInt(chat.id) },
-        update: { ownerUserId: userId, title: chat.title, username: chat.username, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING" },
-        create: { ownerUserId: userId, telegramChatId: BigInt(chat.id), type: chat.type === "channel" ? "CHANNEL" : chat.type === "supergroup" ? "SUPERGROUP" : "GROUP", title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING" }
+        update: { ownerUserId: userId, title: chat.title, username: chat.username, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING", categoryId: defaultCategory?.id },
+        create: { ownerUserId: userId, telegramChatId: BigInt(chat.id), type: chat.type === "channel" ? "CHANNEL" : chat.type === "supergroup" ? "SUPERGROUP" : "GROUP", title: chat.title, username: chat.username, description: chat.description, subscriberCount: count, botMembershipStatus: member.status, status: "PENDING", categoryId: defaultCategory?.id }
       });
       await assignRole(userId, "publisher");
       await sendTelegramMessage(chatId, "Kanal admin tekshiruviga yuborildi.");
