@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type Item = Record<string, any>;
 async function api(url: string, options?: RequestInit) {
@@ -27,6 +28,7 @@ export function MarketplaceConsole() {
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [budget, setBudget] = useState("");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [channelRef, setChannelRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -43,11 +45,17 @@ export function MarketplaceConsole() {
   }
   useEffect(() => { refresh().catch(e => setNotice(e.message)); }, []);
 
-  async function createAd(event: React.FormEvent) {
+  async function createAd(event: FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     try {
       const result = await api("/api/ads", { method: "POST", body: JSON.stringify({ title, caption, budget }) });
-      setTitle(""); setCaption(""); setBudget("");
+      if (mediaFile) {
+        const uploadInfo = await api("/api/media/upload-url", { method: "POST", body: JSON.stringify({ advertisementId: result.ad.id, contentType: mediaFile.type, size: mediaFile.size }) });
+        const uploaded = await fetch(uploadInfo.uploadUrl, { method: "PUT", headers: uploadInfo.headers, body: mediaFile });
+        if (!uploaded.ok) throw new Error("Media faylni storage'ga yuklash amalga oshmadi");
+        await api("/api/media/complete", { method: "POST", body: JSON.stringify({ advertisementId: result.ad.id, storageKey: uploadInfo.storageKey }) });
+      }
+      setTitle(""); setCaption(""); setBudget(""); setMediaFile(null);
       await refresh(); setNotice("Reklama qoralama sifatida saqlandi: " + result.ad.id);
     } catch (e) { setNotice(e instanceof Error ? e.message : "Xatolik"); }
     finally { setBusy(false); }
@@ -96,6 +104,7 @@ export function MarketplaceConsole() {
           <input className={field} placeholder="Reklama sarlavhasi" value={title} onChange={e=>setTitle(e.target.value)} required />
           <textarea className={field} placeholder="Post matni / caption" value={caption} onChange={e=>setCaption(e.target.value)} rows={3}/>
           <input className={field} placeholder="Budjet (UZS)" type="number" min="1" value={budget} onChange={e=>setBudget(e.target.value)} required />
+          <label className="block text-sm text-[var(--muted)]">Rasm yoki video (ixtiyoriy)<input className="mt-2 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" onChange={e=>setMediaFile(e.target.files?.[0] || null)} /></label>
           <button className={button} disabled={busy}>Qoralama yaratish</button>
         </form>
       </section>
