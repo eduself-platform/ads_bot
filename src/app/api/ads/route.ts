@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assignRole, requireUser } from "@/lib/auth";
 import { errorResponse, requireString } from "@/lib/http";
+import { jsonSafe } from "@/lib/json-safe";
 
 export async function GET() {
   try {
@@ -12,7 +13,7 @@ export async function GET() {
       include: { category: true, package: true, media: true, payments: true, _count: { select: { offers: true, placements: true } } },
       orderBy: { createdAt: "desc" }, take: 100
     });
-    return NextResponse.json({ ads });
+    return NextResponse.json(jsonSafe({ ads }));
   } catch (error) { return errorResponse(error); }
 }
 
