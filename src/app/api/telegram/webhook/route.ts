@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assignRole } from "@/lib/auth";
 import { sendTelegramMessage, telegramApi, verifyTelegramWebhook } from "@/lib/telegram";
 import { acceptOffer, rejectOffer } from "@/lib/marketplace";
+import { runMarketplaceWorker } from "@/lib/worker";
 
 export const runtime = "nodejs";
 type Message = {
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
         if (action === "accept") await acceptOffer(offerId, account.userId);
         else await rejectOffer(offerId, account.userId);
         await telegramApi("answerCallbackQuery", { callback_query_id: query.id, text: action === "accept" ? "Taklif qabul qilindi" : "Taklif rad etildi" });
+        after(async () => { await runMarketplaceWorker(); });
       }
       return NextResponse.json({ ok: true });
     }
