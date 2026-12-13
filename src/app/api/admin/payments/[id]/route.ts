@@ -1,0 +1,15 @@
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
+import { reviewPayment } from "@/lib/marketplace";
+import { errorResponse } from "@/lib/http";
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const admin = await requireAdmin();
+    const { id } = await context.params;
+    const body = await request.json();
+    if (!["confirm", "reject"].includes(body.action)) return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+    const payment = await reviewPayment(id, admin.id, body.action, typeof body.note === "string" ? body.note : undefined);
+    return NextResponse.json({ payment });
+  } catch (error) { return errorResponse(error); }
+}
