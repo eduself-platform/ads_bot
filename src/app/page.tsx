@@ -76,7 +76,7 @@ export default function HomePage() {
           <div className="mb-6 flex items-end justify-between">
             <div>
               <p className="text-sm font-medium text-[var(--muted)]">Platforma modullari</p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Asosiy yo'nalishlar</h2>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Asosiy yo&apos;nalishlar</h2>
             </div>
             <span className="text-sm text-[var(--muted)]">01 — 04</span>
           </div>
