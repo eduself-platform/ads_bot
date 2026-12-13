@@ -38,7 +38,8 @@ export function AdminConsole() {
     e.preventDefault();try{await request("/api/admin/categories",{method:"POST",body:JSON.stringify({name:categoryName,type:categoryType})});setCategoryName("");setMessage("Kategoriya yaratildi.");}
     catch(e){setMessage(e instanceof Error?e.message:"Xatolik");}
   }
-  async function createMethod(e:React.FormEvent){
+  async function configureCors(){try{const result=await request("/api/admin/storage/cors",{method:"POST"});setMessage("Storage CORS sozlandi: "+result.allowedOrigins.join(", "));}catch(e){setMessage(e instanceof Error?e.message:"Xatolik");}}
+  async function createMethod(e:FormEvent){
     e.preventDefault();try{await request("/api/admin/payment-methods",{method:"POST",body:JSON.stringify({label:methodLabel,maskedAccount:methodAccount,instructions:methodInstructions})});setMethodLabel("");setMethodAccount("");setMethodInstructions("");await refresh();setMessage("To'lov usuli yaratildi.");}
     catch(e){setMessage(e instanceof Error?e.message:"Xatolik");}
   }
