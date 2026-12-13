@@ -13,9 +13,11 @@
 
 ## Telegram webhook
 
-After adding a fresh bot token and webhook secret to Vercel, register the webhook at:
-https://YOUR_APP_URL/api/telegram/webhook
-Use Telegram setWebhook with secret_token and allowed_updates message, callback_query, my_chat_member, chat_member.
+After adding a fresh bot token and webhook secret to Vercel, run this from a terminal (use the CRON_SECRET value from Vercel):
+
+`curl -X POST "$APP_URL/api/telegram/setup" -H "Authorization: Bearer $CRON_SECRET"`
+
+The server registers the webhook using TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET. Then message the bot with `/start` and `/myid`. Add your numeric Telegram ID to `ADMIN_TELEGRAM_IDS` in Vercel and redeploy to enable the admin role.
 
 ## Marketplace flow
 
@@ -30,6 +32,6 @@ Use Telegram setWebhook with secret_token and allowed_updates message, callback_
 ## Important deployment notes
 
 - The current `vercel.json` uses a daily cron to remain compatible with Vercel Hobby. Upgrade to a plan supporting one-minute cron jobs or connect an external scheduler if precise post-removal timing is required.
-- Set the webhook after a fresh bot token is configured in Vercel.
+- Set the webhook after a fresh bot token is configured in Vercel, using the protected setup endpoint above.
 - Set ADMIN_TELEGRAM_IDS before the first administrator login.
 - Test publishing in a private test channel first; the bot must have posting permissions.
