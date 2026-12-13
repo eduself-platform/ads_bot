@@ -51,11 +51,11 @@ export async function POST(request: Request) {
       await sendTelegramMessage(chatId, "Telefon raqamingiz saqlandi. Endi lokatsiyangizni yuboring.", { reply_markup: { keyboard: [[{ text: "📍 Lokatsiyani yuborish", request_location: true }]], resize_keyboard: true, one_time_keyboard: true } });
     } else if (message.location) {
       await prisma.userProfile.update({ where: { userId }, data: { latitude: message.location.latitude, longitude: message.location.longitude, locationLabel: "Telegram location", registeredAt: new Date() } });
-      await sendTelegramMessage(chatId, "Ro'yxatdan o'tish yakunlandi. Kanal egasi bo'lsangiz, botni kanalingizga administrator qiling va /register_channel @username yuboring.", { reply_markup: { remove_keyboard: true } });
+      await sendTelegramMessage(chatId, "Ro'yxatdan o'tish yakunlandi. AdsBot kabinetini ochishingiz yoki kanal ulashingiz mumkin.", { reply_markup: { remove_keyboard: true, inline_keyboard: [[{ text: "AdsBot kabineti", web_app: { url: process.env.APP_URL || "https://ads-bot-ruby.vercel.app" } }]] } });
     } else if (message.text?.startsWith("/start")) {
       const profile = await prisma.userProfile.findUnique({ where: { userId } });
-      if (!profile?.phoneNumber) await sendTelegramMessage(chatId, "AdsBot'ga xush kelibsiz. Telefon raqamingizni yuboring.", { reply_markup: { keyboard: [[{ text: "📱 Telefon raqamni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
-      else await sendTelegramMessage(chatId, "AdsBot marketplace. Kanal ulash: /register_channel @username");
+      if (!profile?.phoneNumber) await sendTelegramMessage(chatId, "AdsBot'ga xush kelibsiz. Ro'yxatdan o'tish uchun telefon raqamingizni yuboring.", { reply_markup: { keyboard: [[{ text: "📱 Telefon raqamni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+      else await sendTelegramMessage(chatId, "AdsBot marketplace. Reklama yaratish, kanallarni boshqarish va takliflarni ko'rish uchun kabinetni oching. Kanal ulash: /register_channel @username", { reply_markup: { inline_keyboard: [[{ text: "AdsBot kabineti", web_app: { url: process.env.APP_URL || "https://ads-bot-ruby.vercel.app" } }]] } });
     } else if (message.text?.startsWith("/register_channel")) {
       const chatRef = message.text.split(/\s+/)[1];
       if (!chatRef) { await sendTelegramMessage(chatId, "Foydalanish: /register_channel @kanal_username"); return NextResponse.json({ ok: true }); }
